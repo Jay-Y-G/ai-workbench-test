@@ -1,0 +1,14 @@
+{
+  "facts": ["A", "B"],
+  "rules": [
+    {"id": "r1", "premises": ["A"], "conclusion": "C"},
+    {"id": "r2", "premises": ["B"], "conclusion": "D"},
+    {"id": "r3", "premises": ["C", "D"], "conclusion": "E"},
+    {"id": "r4", "premises": ["E"], "conclusion": "F"},
+    {"id": "r5", "premises": ["F"], "conclusion": "E"},
+    {"id": "r6", "premises": ["F"], "conclusion": "G"},
+    {"id": "r7", "premises": ["A"], "conclusion": "G"},
+    {"id": "r8", "premises": ["H"], "conclusion": "I"},
+    {"id": "r9", "premises": ["I"], "conclusion": "H"}
+  ]
+}
