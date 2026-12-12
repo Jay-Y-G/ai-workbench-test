@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "knowledge-dependency-system"
+version = "1.1.1"
+description = "Finite Horn-rule knowledge dependency analyzer with advanced proof and support analysis"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+
+[project.scripts]
+knowledge-engine = "knowledge_engine.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src", "knowledge_engine_v11" = "v1_1/knowledge_engine_v11"}
+packages = ["knowledge_engine", "knowledge_engine_v11"]
