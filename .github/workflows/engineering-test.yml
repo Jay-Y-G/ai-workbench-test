@@ -1,0 +1,95 @@
+name: Engineering Tests
+
+on:
+  push:
+    branches:
+      - v1.1.1-test
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out complete tracked source tree
+        uses: actions/checkout@v4
+        with:
+          ref: v1.1.1-test
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install project
+        run: python -m pip install --upgrade pip && python -m pip install .
+
+      - name: Run both unit-test suites and independent validators
+        id: tests
+        shell: bash
+        run: |
+          mkdir -p engineering-artifact
+          report=engineering-artifact/test-report.txt
+          : > "$report"
+          failed=0
+
+          run_check() {
+            label="$1"
+            shift
+            echo "===== $label =====" | tee -a "$report"
+            "$@" 2>&1 | tee -a "$report"
+            status=${PIPESTATUS[0]}
+            echo "EXIT_CODE=$status" | tee -a "$report"
+            if [ "$status" -ne 0 ]; then failed=1; fi
+            echo | tee -a "$report"
+          }
+
+          run_check "V1.0 unit tests" python -m unittest discover -s tests -v
+          run_check "V1.1 unit tests" python -m unittest discover -s v1_1/tests -v
+          run_check "V1.0 independent exhaustive validator" python tests/independent_verify.py examples/initial_kb.json
+          run_check "V1.1 independent support/proof/removal validator" python v1_1/tests/independent_v11_verify.py
+
+          echo "OVERALL_EXIT_CODE=$failed" | tee -a "$report"
+          exit "$failed"
+
+      - name: Package tracked source tree and calculate SHA-256
+        if: always()
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import pathlib
+          import subprocess
+          import zipfile
+
+          root = pathlib.Path(".")
+          output = root / "engineering-artifact"
+          output.mkdir(exist_ok=True)
+          archive = output / "tracked-source-tree.zip"
+          paths = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+          paths = [p for p in paths if p]
+          with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+              for name in paths:
+                  p = root / name
+                  if p.is_file():
+                      zf.write(p, arcname=name)
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          (output / "tracked-source-tree.zip.sha256").write_text(
+              f"{digest}  tracked-source-tree.zip\n", encoding="utf-8"
+          )
+          print(f"ZIP={archive}")
+          print(f"FILES={len(paths)}")
+          print(f"SHA256={digest}")
+          PY
+
+      - name: Upload engineering artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-test-${{ github.run_number }}-${{ github.sha }}
+          path: engineering-artifact/
+          if-no-files-found: error
+          retention-days: 30
