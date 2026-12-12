@@ -156,7 +156,7 @@ class HardeningTests(unittest.TestCase):
                     ways = 1
                     for premise in rule.premises:
                         ways *= count(premise, next_branch)
-                total += ways
+                    total += ways
                 return total
 
             for target in model:
