@@ -1,0 +1,11 @@
+{
+  "semantics": "least_fixed_point",
+  "base_facts": ["A", "B"],
+  "derivable": ["C", "D", "E", "F", "G"],
+  "closure": ["A", "B", "C", "D", "E", "F", "G"],
+  "unresolved_nodes": ["H", "I"],
+  "depth": {"A": 0, "B": 0, "C": 1, "D": 1, "E": 2, "F": 3, "G": 1},
+  "witness_rule": {"C": "r1", "D": "r2", "E": "r3", "F": "r4", "G": "r7"},
+  "supporting_rules": {"C": ["r1"], "D": ["r2"], "E": ["r3", "r5"], "F": ["r4"], "G": ["r6", "r7"]},
+  "rounds": [["A", "B"], ["C", "D", "G"], ["E"], ["F"]]
+}
