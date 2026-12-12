@@ -1,0 +1,39 @@
+Knowledge Dependency Analysis System V1.0 - Actual Test Report
+Execution timestamp: 2026-12-11T13:00:53+00:00
+Runtime: Python 3.13.5
+
+[1] Unit and deterministic randomized tests
+Command: PYTHONPATH=src python -m unittest discover -s tests -v
+test_add_fact_and_rule (test_engine.Tests.test_add_fact_and_rule) ... ok
+test_and (test_engine.Tests.test_and) ... ok
+test_explain_unknown (test_engine.Tests.test_explain_unknown) ... ok
+test_fact_delete (test_engine.Tests.test_fact_delete) ... ok
+test_given (test_engine.Tests.test_given) ... ok
+test_grounded_cycle_and_self_loop (test_engine.Tests.test_grounded_cycle_and_self_loop) ... ok
+test_multi_and_duplicate_logic (test_engine.Tests.test_multi_and_duplicate_logic) ... ok
+test_rule_delete (test_engine.Tests.test_rule_delete) ... ok
+test_validation (test_engine.Tests.test_validation) ... ok
+test_80_generated_bases (test_random_oracle.RandomOracle.test_80_generated_bases) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.004s
+
+OK
+
+[2] Independent exhaustive finite-model oracle
+Command: python tests/independent_verify.py examples/initial_kb.json
+PASS: independent exhaustive oracle; 7 closure nodes; 512 subsets checked
+
+[3] Persistence/integration checks
+PASS: CLI generated reports/initial_analysis.json; output parsed as valid JSON.
+PASS: output closure = A, B, C, D, E, F, G.
+PASS: unresolved cycle-only nodes = H, I.
+PASS: overwrite attempt on an existing derived output raised FileExistsError.
+PASS: original input JSON SHA-256 unchanged after analysis.
+
+[4] Expected initial example result
+Base facts: A, B
+Derivable: C, D, E, F, G
+Unresolved: H, I
+Minimal depths: A=0, B=0, C=1, D=1, E=2, F=3, G=1
+G has two supporting rules: r6 (F -> G) and r7 (A -> G).
