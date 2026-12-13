@@ -1,0 +1,66 @@
+name: Release transport probe
+on:
+  push:
+    branches: [release-probe-20261213]
+    paths: ['.github/workflows/release-transport-probe.yml']
+permissions: {}
+jobs:
+  publish-synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
+      digest: ${{ steps.publish.outputs.digest }}
+    steps:
+      - name: Build and publish synthetic fixture only
+        id: publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="transport-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          python3 - <<'PY'
+          import hashlib, pathlib, random, zipfile, os
+          p = pathlib.Path('synthetic-probe.zip')
+          with zipfile.ZipFile(p, 'w', compression=zipfile.ZIP_STORED) as z:
+              z.writestr('fixture.bin', random.Random(20261213).randbytes(1024*1024))
+              z.writestr('source-commit.txt', os.environ['GITHUB_SHA']+'\n')
+          digest = hashlib.sha256(p.read_bytes()).hexdigest()
+          pathlib.Path('synthetic-probe.zip.sha256').write_text(digest+'  synthetic-probe.zip\n')
+          PY
+          digest=$(cut -d ' ' -f1 synthetic-probe.zip.sha256)
+          gh release create "$tag" synthetic-probe.zip synthetic-probe.zip.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Synthetic transport test only" --notes "Generated 1 MiB test fixture. Not an engineering release. No project data."
+          printf 'tag=%s\ndigest=%s\n' "$tag" "$digest" >> "$GITHUB_OUTPUT"
+          echo "TAG=$tag SHA256=$digest"
+  restore-anonymous:
+    needs: publish-synthetic
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      PROBE_TAG: ${{ needs.publish-synthetic.outputs.tag }}
+      EXPECTED_SHA: ${{ needs.publish-synthetic.outputs.digest }}
+    steps:
+      - name: Fresh anonymous download and independent verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$PROBE_TAG"
+          curl -fLsS --retry 3 "$base/synthetic-probe.zip" -o synthetic-probe.zip
+          curl -fLsS --retry 3 "$base/synthetic-probe.zip.sha256" -o synthetic-probe.zip.sha256
+          sha256sum -c synthetic-probe.zip.sha256
+          python3 - <<'PY'
+          import hashlib, pathlib, random, zipfile, os
+          p=pathlib.Path('synthetic-probe.zip')
+          actual=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert actual == os.environ['EXPECTED_SHA']
+          with zipfile.ZipFile(p) as z:
+              assert sorted(z.namelist()) == ['fixture.bin','source-commit.txt']
+              assert z.testzip() is None
+              assert z.read('fixture.bin') == random.Random(20261213).randbytes(1024*1024)
+              assert z.read('source-commit.txt').decode().strip() == os.environ['GITHUB_SHA']
+          print('VERIFIED SHA256='+actual)
+          PY
